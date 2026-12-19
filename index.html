@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<title>Dasbor indikator perilaku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1210;--panel:#111b18;--line:#22332d;--ink:#e8f1ed;--mute:#8aa39a;--acc:#5ef0a5;--warn:#ff6b7d;--amb:#ffc857}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+h1{font:700 22px/1.15 "Inter Tight",sans-serif;margin:0}
+.tag{display:inline-block;font:600 12px Inter;color:var(--amb);border:1px solid #5a4a1d;border-radius:6px;padding:2px 8px;margin-top:4px}
+.clock{font:14px "JetBrains Mono",monospace;color:var(--mute)}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;min-height:40px;background:transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--acc);color:#04130b}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;border:2px solid var(--line);grid-row:span 2}
+.stage.rec{border-color:var(--warn)}
+.stage.done{border-color:var(--acc)}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mirror{transform:scaleX(-1)}
+.overlay-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+.badge{position:absolute;left:10px;top:10px;background:#000b;padding:3px 10px;border-radius:20px;font-size:13px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge.rec{color:var(--warn)}
+.caption{position:absolute;left:0;right:0;bottom:14%;padding:0 16px;text-align:center;font:700 clamp(20px,4.6vw,30px)/1.15 "Inter Tight";text-shadow:0 2px 10px #000,0 0 2px #000;pointer-events:none}
+.caption small{display:block;font:600 13px Inter;color:#d7e6df}
+.caption .big{font-size:clamp(30px,8vw,46px);color:var(--acc)}
+.side{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card h3{margin:0;font:600 13px Inter;color:var(--mute);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.card .val{font:600 19px/1.2 "Inter Tight";margin-top:2px}
+.card .num{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.card canvas{width:100%;height:40px;display:block;margin-top:6px}
+.state-on{color:var(--acc)}.state-hi{color:var(--amb)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{margin:0 0 6px}
+.game label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.game input,.game select,td input{font:16px Inter;width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:6px 10px}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 4px}
+.prog i{height:6px;border-radius:3px;background:var(--line)}
+.prog i.on{background:var(--acc)}.prog i.now{background:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.controls{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,label.btn{font:600 15px Inter;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,label.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.primary{background:var(--acc);color:#04130b;border-color:var(--acc)}
+button.rec{background:var(--warn);border-color:var(--warn);color:#1a0306}
+button:disabled{opacity:.45;cursor:default}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{color:var(--mute);font-size:13px}
+section.res{grid-column:1/-1}
+h2{font:700 20px "Inter Tight";margin:8px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.max{color:var(--bg);background:var(--acc);font-weight:600}
+.sent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sent .panel{padding:12px}
+.sent .panel.top{border-color:var(--acc)}
+.sent h3{margin:0;font:700 16px "Inter Tight"}
+.sent q{display:block;color:var(--mute);font-size:14px;margin:2px 0 8px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0 8px}
+.bar b{display:block;height:100%;background:var(--acc)}
+.dl{display:grid;grid-template-columns:auto auto;gap:2px 10px;font-size:13px;margin:0}
+.dl dt{color:var(--mute)}.dl dd{margin:0;text-align:right;font-family:"JetBrains Mono",monospace}
+.dl dd.max{color:var(--acc);font-weight:600}
+.verdict{margin-top:12px;font-size:16px}
+.verdict b{color:var(--acc)}
+.note{color:var(--mute);font-size:13px;margin-top:10px;max-width:70ch}
+[hidden]{display:none!important}
+@media(max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  header{padding:10px 12px}
+  .clock{display:none}
+  .tabs{width:100%}.tabs button{flex:1}
+  h1{font-size:18px}
+  .stage{grid-row:auto;aspect-ratio:auto;height:min(58svh,125vw)}
+  .side{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .card{padding:7px 8px;border-radius:10px}
+  .card h3{font-size:11px}
+  .card .num{font-size:10px}
+  .card .val{font-size:14px}
+  .card canvas{height:26px;margin-top:4px}
+  .controls{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0b1210ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+  .controls button,.controls label.btn{padding:0 8px;font-size:14px}
+  .controls .hint{display:none}
+  .sent{grid-template-columns:minmax(0,1fr)}
+  table{font-size:13px}
+  .stack thead{display:none}
+  .stack tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px;white-space:normal;text-align:right}
+  .stack td::before{content:attr(data-l);color:var(--mute);text-align:left}
+  .stack td:nth-child(2){grid-column:1/-1}
+  .stack td:nth-child(2)::before{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dasbor indikator perilaku</h1>
+    <span class="tag">Prototipe riset, bukan pendeteksi kebohongan</span>
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="tFree" role="tab" aria-selected="false">Mode bebas</button>
+    <button id="tGame" role="tab" aria-selected="true">Mode 3 kalimat</button>
+  </div>
+  <div class="clock" id="clock">00:00.00</div>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <video id="vid" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="badge" id="badge">Belum aktif</div>
+    <div class="caption" id="cap"></div>
+    <div class="overlay-msg" id="msg"><div>Tekan <b>Mulai kamera</b> atau buka file video.<br>Model dimuat dari internet saat pertama dipakai.</div></div>
+  </div>
+
+  <div class="side" id="side"></div>
+
+  <div class="panel game" id="gameSet">
+    <h2>Tebak kalimat</h2>
+    <div class="hint">Ucapkan 3 kalimat, satu di antaranya tidak benar. Isi teksnya (opsional) lalu rekam berurutan.</div>
+    <label for="s1">Kalimat 1</label><input id="s1" placeholder="Umur saya 30 tahun">
+    <label for="s2">Kalimat 2</label><input id="s2" placeholder="Saya pernah kuliah di luar negeri">
+    <label for="s3">Kalimat 3</label><input id="s3" placeholder="Zodiak saya Aquarius">
+    <label for="key">Kunci jawaban (disembunyikan sampai hasil keluar)</label>
+    <select id="key"><option value="">Tidak diisi</option><option value="1">Kalimat 1</option><option value="2">Kalimat 2</option><option value="3">Kalimat 3</option></select>
+    <div class="prog" id="prog"><i></i><i></i><i></i></div>
+    <div class="hint" id="gStat">Siap merekam kalimat 1.</div>
+    <div class="row"><button id="bReset">Ulangi sesi</button></div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="bCam">Mulai kamera</button>
+    <label class="btn" for="fVid">Buka video<input type="file" id="fVid" accept="video/*"></label>
+    <button id="bRec" disabled>Rekam kalimat</button>
+    <span class="hint">Tombol Spasi juga memulai dan menghentikan rekaman.</span>
+  </div>
+
+  <section class="res" id="resGame" hidden>
+    <h2>Hasil 3 kalimat</h2>
+    <div class="sent" id="sent"></div>
+    <div class="verdict" id="verdict"></div>
+    <p class="note">Skor perubahan adalah rata-rata Δ tiap indikator setelah dibagi Δ terbesar di antara 3 kalimat (0 sampai 100). Skor tinggi hanya berarti perilaku paling banyak berubah, misalnya karena gugup, intonasi, atau gerakan biasa. Cocok atau tidaknya dengan kunci bukan bukti apa pun.</p>
+  </section>
+
+  <section class="res" id="resFree" hidden>
+    <h2>Rekaman per kalimat</h2>
+    <div class="scroll">
+      <table id="tbl" class="stack">
+        <thead><tr><th>#</th><th>Kalimat / catatan</th><th>Durasi</th><th>Δ Mata</th><th>Δ Bibir</th><th>Δ Kepala</th><th>Δ Tangan</th><th>Δ Nada</th><th>Δ Volume</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint" id="empty">Belum ada rekaman. Rekam satu kalimat, berhenti, lalu ulangi untuk kalimat berikutnya.</p>
+    <button id="bClear">Hapus semua rekaman</button>
+    <p class="note">Δ adalah rentang perubahan (maksimum dikurangi minimum) selama satu kalimat. Sel berwarna menandai kalimat dengan perubahan terbesar pada indikator itu.</p>
+  </section>
+
+  <p class="note" style="grid-column:1/-1">Ini hanya ukuran perilaku. Literatur menunjukkan indikator seperti ini tidak dapat menentukan jujur atau bohong secara andal. Semua pemrosesan berjalan di browser Anda dan tidak ada data yang dikirim ke mana pun.</p>
+</main>
+
+<script type="module">
+{
+const V = "0.10.14";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const vid = $("vid"), ov = $("ov"), octx = ov.getContext("2d");
+const mobile = matchMedia("(max-width:860px)");
+
+// --- definisi indikator ---
+const M = [
+  {k:"eye",  name:"Mata",   unit:"EAR", fmt:v=>v.toFixed(3), state:v=>v<0.2?["Menyipit","hi"]:["Terbuka","on"]},
+  {k:"lip",  name:"Bibir",  unit:"%",   fmt:v=>v.toFixed(1), state:v=>v>3?["Terbuka","hi"]:["Rapat","on"]},
+  {k:"head", name:"Kepala", unit:"°",   fmt:v=>v.toFixed(1), state:v=>v<10?["Lurus","on"]:["Menoleh","hi"]},
+  {k:"hand", name:"Tangan", unit:"px/s",fmt:v=>v.toFixed(0), state:v=>v<40?["Stabil","on"]:["Aktif","hi"]},
+  {k:"f0",   name:"Nada",   unit:"Hz",  fmt:v=>v.toFixed(0), state:()=>["Bersuara","on"]},
+  {k:"db",   name:"Volume", unit:"dBFS",fmt:v=>v.toFixed(1), state:v=>v>-35?["Bicara","hi"]:["Hening","on"]}
+];
+const empty = {hand:"Tak terlihat", f0:"Diam"};
+const hist = {}; M.forEach(m => hist[m.k] = []);
+$("side").innerHTML = M.map(m => `
+  <div class="card" id="c-${m.k}">
+    <h3><span>${m.name}</span><span class="num" id="n-${m.k}">—</span></h3>
+    <div class="val" id="s-${m.k}">—</div>
+    <canvas id="g-${m.k}"></canvas>
+  </div>`).join("");
+
+// --- grafik garis kecil ---
+function spark(k){
+  const c = $("g-"+k), w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio||1;
+  if (!w) return;
+  if (c.width !== Math.round(w*d) || c.height !== Math.round(h*d)){ c.width = Math.round(w*d); c.height = Math.round(h*d); }
+  const g = c.getContext("2d"); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h);
+  const a = hist[k].filter(v => v != null); if (a.length < 2) return;
+  let lo = Math.min(...a), hi = Math.max(...a); if (hi - lo < 1e-6){ hi += 1; lo -= 1; }
+  g.strokeStyle = "#5ef0a5"; g.lineWidth = 1.5; g.beginPath();
+  let on = false;
+  hist[k].forEach((v,i) => { if (v == null){ on = false; return; }
+    const x = i/119*w, y = h - 2 - (v-lo)/(hi-lo)*(h-4);
+    on ? g.lineTo(x,y) : (g.moveTo(x,y), on = true); });
+  g.stroke();
+}
+function push(k, v){
+  const a = hist[k]; a.push(v); if (a.length > 120) a.shift();
+  const m = M.find(x => x.k === k), s = $("s-"+k);
+  if (v == null){ $("n-"+k).textContent = "—"; s.textContent = empty[k] || "—"; s.className = "val"; }
+  else { $("n-"+k).textContent = m.fmt(v)+" "+m.unit; const [t,c] = m.state(v); s.textContent = t; s.className = "val state-"+c; }
+  spark(k);
+}
+
+// --- audio ---
+let actx, an, abuf;
+function setupAudio(node){
+  an = actx.createAnalyser(); an.fftSize = 2048; abuf = new Float32Array(an.fftSize);
+  node.connect(an);
+}
+function audioStep(){
+  if (!an) return {f0:null, db:null};
+  an.getFloatTimeDomainData(abuf);
+  let e = 0; for (const s of abuf) e += s*s;
+  const N = abuf.length, rms = Math.sqrt(e/N), db = 20*Math.log10(rms + 1e-9);
+  let f0 = null;
+  if (rms > 0.01){
+    const sr = actx.sampleRate, L0 = Math.floor(sr/400), L1 = Math.floor(sr/70);
+    let best = 0, bl = 0;
+    for (let L = L0; L <= L1; L++){ let s = 0, n = 0; for (let i = 0; i < N-L; i += 2){ s += abuf[i]*abuf[i+L]; n++; } s /= n; if (s > best){ best = s; bl = L; } }
+    if (bl && best/(e/N) > 0.35) f0 = sr/bl;
+  }
+  return {f0, db: Math.max(db, -90)};
+}
+
+// --- model visi ---
+let face, hand;
+async function loadModels(){
+  $("msg").textContent = "Memuat model wajah dan tangan…";
+  const {FilesetResolver, FaceLandmarker, HandLandmarker} = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`);
+  const fs = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/wasm`);
+  const base = "https://storage.googleapis.com/mediapipe-models/";
+  const mk = async (Cls, path, extra) => {
+    for (const delegate of ["GPU","CPU"]){
+      try { return await Cls.createFromOptions(fs, {baseOptions:{modelAssetPath: base+path, delegate}, runningMode:"VIDEO", ...extra}); }
+      catch(err){ if (delegate === "CPU") throw err; }
+    }
+  };
+  face = await mk(FaceLandmarker, "face_landmarker/face_landmarker/float16/1/face_landmarker.task", {numFaces:1, outputFacialTransformationMatrixes:true});
+  hand = await mk(HandLandmarker, "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", {numHands:1});
+}
+
+// --- fitur dari landmark ---
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function faceFeatures(r){
+  const p = r.faceLandmarks?.[0]; if (!p) return null;
+  const W = vid.videoWidth, H = vid.videoHeight;
+  const P = i => ({x:p[i].x*W, y:p[i].y*H});
+  const ear = (dist(P(159),P(145))/dist(P(33),P(133)) + dist(P(386),P(374))/dist(P(362),P(263)))/2;
+  const lip = dist(P(13),P(14))/dist(P(234),P(454))*100;
+  let head = null;
+  const m = r.facialTransformationMatrixes?.[0]?.data;
+  if (m){ // matriks kolom-mayor
+    const yaw = Math.asin(Math.max(-1,Math.min(1,-m[2])))*180/Math.PI;
+    const pitch = Math.atan2(m[6], m[10])*180/Math.PI;
+    head = Math.hypot(yaw, pitch);
+  }
+  return {ear, lip, head, pts: p};
+}
+let lastWrist = null, lastT = 0, handSpd = 0;
+function handFeatures(r, t){
+  const p = r.landmarks?.[0];
+  if (!p){ lastWrist = null; return {spd:null, pts:null}; }
+  const w = {x:p[0].x*vid.videoWidth, y:p[0].y*vid.videoHeight};
+  if (lastWrist && t > lastT){ const v = dist(w,lastWrist)/((t-lastT)/1000); handSpd = handSpd*0.6 + v*0.4; }
+  lastWrist = w; lastT = t;
+  return {spd: handSpd, pts: p};
+}
+function drawOverlay(fp, hp){
+  const W = ov.clientWidth, H = ov.clientHeight, d = devicePixelRatio||1;
+  if (ov.width !== Math.round(W*d) || ov.height !== Math.round(H*d)){ ov.width = Math.round(W*d); ov.height = Math.round(H*d); }
+  octx.setTransform(d,0,0,d,0,0); octx.clearRect(0,0,W,H);
+  const vw = vid.videoWidth, vh = vid.videoHeight, s = Math.max(W/vw, H/vh), ox = (W-vw*s)/2, oy = (H-vh*s)/2;
+  const X = q => ox + q.x*vw*s, Y = q => oy + q.y*vh*s;
+  octx.fillStyle = "#5ef0a5";
+  if (fp) [33,133,159,145,362,263,386,374,13,14,61,291,1,234,454].forEach(i => { octx.beginPath(); octx.arc(X(fp[i]),Y(fp[i]),2.2,0,7); octx.fill(); });
+  if (hp){ octx.fillStyle = "#ffc857"; hp.forEach(q => { octx.beginPath(); octx.arc(X(q),Y(q),3,0,7); octx.fill(); }); }
+}
+
+// --- loop utama ---
+let running = false, lastVT = -1, rec = null;
+const t0 = performance.now();
+function loop(){
+  if (!running) return;
+  const now = performance.now();
+  if (vid.readyState >= 2 && vid.currentTime !== lastVT){
+    lastVT = vid.currentTime;
+    const ff = faceFeatures(face.detectForVideo(vid, now));
+    const hf = handFeatures(hand.detectForVideo(vid, now), now);
+    const au = audioStep();
+    const s = {t: now, eye: ff?.ear ?? null, lip: ff?.lip ?? null, head: ff?.head ?? null, hand: hf.spd, f0: au.f0, db: au.db};
+    M.forEach(m => push(m.k, s[m.k]));
+    drawOverlay(ff?.pts, hf.pts);
+    if (rec) rec.samples.push(s);
+  }
+  const sec = (now - (rec ? rec.start : t0))/1000;
+  $("clock").textContent = (rec ? "REC " : "") + String(Math.floor(sec/60)).padStart(2,"0") + ":" + (sec%60).toFixed(2).padStart(5,"0");
+  requestAnimationFrame(loop);
+}
+
+async function start(kind, file){
+  try{
+    $("bCam").disabled = true;
+    if (!navigator.mediaDevices && kind === "cam") throw new Error("browser memblokir kamera karena halaman tidak dibuka lewat https");
+    if (!face) await loadModels();
+    actx ??= new (window.AudioContext || window.webkitAudioContext)(); await actx.resume();
+    if (kind === "cam"){
+      const portrait = innerHeight > innerWidth;
+      const st = await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:"user", width:{ideal: portrait ? 720 : 960}, height:{ideal: portrait ? 960 : 720}},
+        audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+      vid.srcObject = st; vid.muted = true; vid.controls = false;
+      vid.classList.add("mirror"); ov.classList.add("mirror");
+      setupAudio(actx.createMediaStreamSource(st));
+      $("badge").textContent = "Kamera langsung";
+    } else {
+      vid.srcObject = null; vid.src = URL.createObjectURL(file); vid.muted = false; vid.controls = true;
+      vid.classList.remove("mirror"); ov.classList.remove("mirror");
+      vid.__src ??= actx.createMediaElementSource(vid); vid.__src.connect(actx.destination);
+      setupAudio(vid.__src);
+      $("badge").textContent = "File: " + file.name;
+    }
+    await vid.play();
+    $("msg").style.display = "none"; $("bRec").disabled = false; $("bCam").disabled = false;
+    if (!running){ running = true; requestAnimationFrame(loop); }
+  } catch(err){
+    $("msg").style.display = "grid";
+    $("msg").textContent = "Gagal memulai: " + err.message + ". Pastikan izin kamera/mikrofon diberikan dan internet tersambung.";
+    $("bCam").disabled = false;
+  }
+}
+$("bCam").addEventListener("click", () => start("cam"));
+$("fVid").addEventListener("change", e => { const f = e.target.files[0]; if (f) start("file", f); e.target.value = ""; });
+
+// --- mode ---
+let mode = "game", free = [], game = [];
+function setMode(m){
+  if (rec) return;
+  mode = m;
+  $("tFree").setAttribute("aria-selected", m === "free"); $("tGame").setAttribute("aria-selected", m === "game");
+  $("gameSet").hidden = m !== "game"; $("resFree").hidden = m !== "free";
+  $("resGame").hidden = !(m === "game" && game.length === 3);
+  $("cap").innerHTML = ""; $("stage").classList.remove("done");
+  if (m === "game") renderGame(); else renderFree();
+  recLabel();
+}
+$("tFree").addEventListener("click", () => setMode("free"));
+$("tGame").addEventListener("click", () => setMode("game"));
+
+const sentText = i => $("s"+(i+1)).value.trim();
+function recLabel(){
+  const b = $("bRec");
+  if (rec){ b.textContent = "Berhenti"; b.className = "rec"; return; }
+  b.className = "";
+  if (mode === "game") b.textContent = game.length < 3 ? `Rekam kalimat ${game.length+1}/3` : "Sesi selesai";
+  else b.textContent = "Rekam kalimat";
+}
+
+// --- rekam ---
+function summarize(r){
+  const d = {};
+  M.forEach(m => { const a = r.samples.map(s => s[m.k]).filter(v => v != null); d[m.k] = a.length ? Math.max(...a) - Math.min(...a) : null; });
+  return {label:"", dur:(performance.now()-r.start)/1000, d};
+}
+function toggleRec(){
+  if ($("bRec").disabled) return;
+  if (!rec){
+    if (mode === "game" && game.length >= 3) return;
+    rec = {start: performance.now(), samples: []};
+    const n = (mode === "game" ? game.length : free.length) + 1;
+    $("stage").classList.add("rec"); $("stage").classList.remove("done");
+    $("badge").classList.add("rec"); $("badge").dataset.prev = $("badge").textContent; $("badge").textContent = "● Merekam kalimat " + n;
+    if (mode === "game"){ const t = sentText(n-1); $("cap").innerHTML = t ? esc(t) : `Kalimat ${n}`; renderGame(); }
+  } else {
+    const seg = summarize(rec); rec = null;
+    $("stage").classList.remove("rec"); $("badge").classList.remove("rec"); $("badge").textContent = $("badge").dataset.prev;
+    if (mode === "game"){ seg.label = sentText(game.length); game.push(seg); $("cap").innerHTML = ""; renderGame(); }
+    else { free.push(seg); renderFree(); }
+  }
+  recLabel();
+}
+$("bRec").addEventListener("click", toggleRec);
+addEventListener("keydown", e => { if (e.code === "Space" && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){ e.preventDefault(); toggleRec(); } });
+
+// --- mode bebas ---
+const heads = ["#","Kalimat","Durasi", ...M.map(m => "Δ "+m.name)];
+function renderFree(){
+  const max = {}; M.forEach(m => { const a = free.map(s => s.d[m.k]).filter(v => v != null); max[m.k] = a.length > 1 ? Math.max(...a) : null; });
+  $("tbl").tBodies[0].innerHTML = free.map((s,i) => `<tr><td data-l="#">${i+1}</td><td><input id="lbl-${i}" placeholder="Tulis kalimatnya"></td><td data-l="Durasi">${s.dur.toFixed(1)} s</td>` +
+    M.map((m,j) => { const v = s.d[m.k]; return `<td data-l="${heads[j+3]}" class="${v!=null && v===max[m.k]?"max":""}">${v==null?"—":m.fmt(v)}</td>`; }).join("") + "</tr>").join("");
+  free.forEach((s,i) => { const el = $("lbl-"+i); el.value = s.label; el.addEventListener("input", () => s.label = el.value); });
+  $("empty").style.display = free.length ? "none" : "block";
+}
+$("bClear").addEventListener("click", () => { if (!rec){ free = []; renderFree(); } });
+
+// --- mode 3 kalimat ---
+function scores(){
+  const max = {}; M.forEach(m => { max[m.k] = Math.max(0, ...game.map(s => s.d[m.k] ?? 0)); });
+  return game.map(s => { const parts = M.filter(m => max[m.k] > 0).map(m => (s.d[m.k] ?? 0)/max[m.k]); return {sc: parts.length ? parts.reduce((a,b)=>a+b,0)/parts.length*100 : 0, max}; });
+}
+function renderGame(){
+  [...$("prog").children].forEach((el,i) => el.className = i < game.length ? "on" : (rec && i === game.length) ? "now" : "");
+  $("gStat").textContent = game.length < 3 ? (rec ? `Merekam kalimat ${game.length+1}. Tekan Berhenti setelah selesai bicara.` : `Siap merekam kalimat ${game.length+1}.`) : "Selesai. Lihat hasil di bawah.";
+  ["s1","s2","s3","key"].forEach(id => $(id).disabled = game.length > 0 || !!rec);
+  $("resGame").hidden = game.length < 3;
+  if (game.length < 3) return;
+  const sc = scores(), top = sc.reduce((b,x,i) => x.sc > sc[b].sc ? i : b, 0), max = sc[0].max;
+  $("sent").innerHTML = game.map((s,i) => `
+    <div class="panel ${i===top?"top":""}">
+      <h3>Kalimat ${i+1}</h3><q>${esc(s.label || "Tanpa teks")}</q>
+      <div class="hint">Skor perubahan ${sc[i].sc.toFixed(0)}</div>
+      <div class="bar"><b style="width:${sc[i].sc.toFixed(1)}%"></b></div>
+      <dl class="dl">${M.map(m => `<dt>Δ ${m.name}</dt><dd class="${s.d[m.k]!=null && s.d[m.k]===max[m.k] && max[m.k]>0?"max":""}">${s.d[m.k]==null?"—":m.fmt(s.d[m.k])+" "+m.unit}</dd>`).join("")}</dl>
+    </div>`).join("");
+  const key = $("key").value;
+  let v = `Perubahan perilaku terbesar ada di <b>kalimat ${top+1}</b>.`;
+  if (key) v += ` Kunci jawaban: kalimat ${esc(key)}. ` + (+key === top+1 ? "Kebetulan sama." : "Berbeda.");
+  $("verdict").innerHTML = v;
+  const t = game[top].label;
+  $("cap").innerHTML = `<small>Perubahan terbesar</small><span class="big">Kalimat ${top+1}</span>` + (t ? `<small>“${esc(t)}”</small>` : "");
+  $("stage").classList.add("done");
+  if (mobile.matches) $("resGame").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block:"start"});
+}
+$("bReset").addEventListener("click", () => { if (rec) return; game = []; $("cap").innerHTML = ""; $("stage").classList.remove("done"); renderGame(); recLabel(); });
+
+setMode("game");
+const ro = new ResizeObserver(() => M.forEach(m => spark(m.k)));
+ro.observe($("side"));
+}
+</script>
+</body>
+</html>
